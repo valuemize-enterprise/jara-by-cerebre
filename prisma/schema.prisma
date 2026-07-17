@@ -1,0 +1,650 @@
+// ═══════════════════════════════════════════════════════════════
+// JARA by Cerebre — Database Schema
+// Phase 0 — Foundation
+//
+// This schema is the single source of truth for every later phase.
+// Every model referenced in the v3 blueprint is defined here, even
+// ones no UI touches until Phase 5-9, so no later phase forces a
+// migration rewrite. See /DECISIONS.md for the reasoning behind
+// non-obvious choices.
+// ═══════════════════════════════════════════════════════════════
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────────────────────────────────────────
+// WORKSPACE & BRAND — the multi-tenant, multi-brand foundation.
+// Every other model hangs off a Workspace. Nothing brand-specific
+// is ever hardcoded elsewhere — it lives in BrandKit and gets
+// referenced by templates and the app shell at render time.
+// ───────────────────────────────────────────────────────────────
+
+model Workspace {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  status    WorkspaceStatus @default(ACTIVE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  brandKit       BrandKit?
+  licence        Licence?
+  users          User[]
+  contacts       Contact[]
+  customFieldDefs CustomFieldDefinition[]
+  contactGroups  ContactGroup[]
+  templates      Template[]
+  campaigns      Campaign[]
+  suppressions   SuppressionEntry[]
+  auditLogs      AuditLog[]
+  aiGenerations  AIGeneration[]
+  deliverabilityChecks DeliverabilityCheck[]
+  mediaAssets    MediaAsset[]
+
+  @@map("workspaces")
+}
+
+enum WorkspaceStatus {
+  ONBOARDING
+  ACTIVE
+  GRACE_PERIOD
+  SUSPENDED
+}
+
+/// One BrandKit per workspace. This is what makes deploying JARA
+/// for a second financial institution a config change, not a build.
+model BrandKit {
+  id          String   @id @default(cuid())
+  workspaceId String   @unique
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  brandName       String
+  logoLightUrl    String?
+  logoDarkUrl     String?
+  faviconUrl      String?
+
+  // Palette — blocks reference these keys (e.g. `brand.accent`),
+  // never a literal hex, so re-skinning is a data change only.
+  colorPrimary    String   @default("#0c0c0d")
+  colorAccent     String   @default("#fa9d1e")
+  colorDark       String   @default("#000000")
+  colorLight      String   @default("#ffffff")
+  colorMuted      String   @default("#a6aeb4")
+
+  fontStack       String   @default("Arial, Helvetica Neue, Helvetica, sans-serif")
+
+  // The dedicated sending subdomain SPF/DKIM/DMARC are configured
+  // for — see the v3 blueprint's deliverability section on why this
+  // should be a subdomain (updates.company.com), never the corporate
+  // domain staff use for internal mail. Nullable because it's set
+  // during onboarding (Phase 10), not guaranteed to exist yet on a
+  // freshly created workspace.
+  sendingDomain   String?
+
+  // Structural / regulatory content — locked into every render
+  footerAddress       String?
+  legalDisclaimer     String   @db.Text
+  socialLinks         Json?    // { linkedin, youtube, instagram, x, facebook, website }
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("brand_kits")
+}
+
+// ───────────────────────────────────────────────────────────────
+// LICENSING — the self-sufficiency mechanism. A signed code
+// unlocks a tier; expiry gracefully locks send + AI, never data.
+// ───────────────────────────────────────────────────────────────
+
+model LicenceTier {
+  id                  String   @id @default(cuid())
+  name                String   @unique // "Essential" | "Professional" | "Enterprise"
+  aiGenerationsPerMonth Int
+  maxUsers            Int?     // null = unlimited
+  maxEmailsPerMonth   Int
+  maxContacts         Int?     // null = unlimited
+  features            Json     // { complianceAssistant: bool, sandbox: bool, insightsAI: bool, ... }
+
+  licences Licence[]
+
+  @@map("licence_tiers")
+}
+
+model Licence {
+  id            String   @id @default(cuid())
+  workspaceId   String   @unique
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  tierId        String
+  tier          LicenceTier @relation(fields: [tierId], references: [id])
+
+  signedCode    String   @db.Text  // the cryptographically signed licence string
+  issuedAt      DateTime @default(now())
+  expiresAt     DateTime
+  status        LicenceStatus @default(ACTIVE)
+
+  // Top-up packs (Phase 9) — Cerebre grants extra generations for
+  // the current cycle without reissuing the whole licence. Added to
+  // LicenceTier.aiGenerationsPerMonth when computing the effective
+  // monthly limit; see src/lib/ai/quota.ts.
+  bonusAiGenerations Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("licences")
+}
+
+enum LicenceStatus {
+  ACTIVE
+  GRACE
+  EXPIRED
+  REVOKED
+}
+
+// ───────────────────────────────────────────────────────────────
+// USERS & ACCESS — five roles including the Cerebre super-admin.
+// ───────────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  workspaceId  String?
+  workspace    Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(SENDER)
+  twoFactorEnabled Boolean @default(false)
+  twoFactorSecret  String?
+  lastLoginAt  DateTime?
+  status       UserStatus @default(ACTIVE)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  campaignsCreated   Campaign[]        @relation("CampaignCreatedBy")
+  approvalsRequested ApprovalRequest[] @relation("ApprovalRequestedBy")
+  approvalsDecided   ApprovalRequest[] @relation("ApprovalDecidedBy")
+  auditLogs          AuditLog[]
+  templatesCreated   Template[]        @relation("TemplateCreatedBy")
+
+  @@map("users")
+}
+
+enum Role {
+  SUPER_ADMIN // Cerebre — licence + platform management only, no workspace content access
+  ADMIN       // client workspace admin — users, brand, settings
+  EDITOR      // can create/edit templates and campaigns
+  SENDER      // can compose and send within approval rules
+  VIEWER      // read-only — compliance/audit use
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+}
+
+// ───────────────────────────────────────────────────────────────
+// CONTACTS & CUSTOM FIELDS — the "tags" system, client-defined,
+// populated via Excel import.
+// ───────────────────────────────────────────────────────────────
+
+model Contact {
+  id          String   @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  email       String
+  firstName   String?
+  lastName    String?
+  status      ContactStatus @default(ACTIVE)
+
+  customFieldValues CustomFieldValue[]
+  groups            ContactGroupMembership[]
+  consentRecords    ConsentRecord[]
+  sendRecords       SendRecord[]
+  emailEvents       EmailEvent[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([workspaceId, email])
+  @@index([workspaceId, status])
+  @@map("contacts")
+}
+
+enum ContactStatus {
+  ACTIVE
+  SUPPRESSED
+  UNSUBSCRIBED
+  BOUNCED
+}
+
+/// Client-defined field, e.g. "Account Number", "Fund Type",
+/// "Relationship Manager" — created ad hoc during Excel import
+/// or in Settings. This IS the tags system.
+model CustomFieldDefinition {
+  id          String   @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  key         String   // machine key, e.g. "account_number" — used as {{account_number}}
+  label       String   // display label, e.g. "Account Number"
+  fieldType   CustomFieldType @default(TEXT)
+
+  values      CustomFieldValue[]
+
+  createdAt DateTime @default(now())
+
+  @@unique([workspaceId, key])
+  @@map("custom_field_definitions")
+}
+
+enum CustomFieldType {
+  TEXT
+  NUMBER
+  DATE
+}
+
+model CustomFieldValue {
+  id           String   @id @default(cuid())
+  contactId    String
+  contact      Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  definitionId String
+  definition   CustomFieldDefinition @relation(fields: [definitionId], references: [id], onDelete: Cascade)
+
+  value        String   @db.Text
+
+  @@unique([contactId, definitionId])
+  @@map("custom_field_values")
+}
+
+model ContactGroup {
+  id          String   @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  name        String
+  description String?
+
+  members     ContactGroupMembership[]
+  campaigns   Campaign[]
+
+  createdAt DateTime @default(now())
+
+  @@map("contact_groups")
+}
+
+model ContactGroupMembership {
+  contactId String
+  contact   Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  groupId   String
+  group     ContactGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([contactId, groupId])
+  @@map("contact_group_memberships")
+}
+
+/// NDPA requirement: where consent came from and when.
+model ConsentRecord {
+  id         String   @id @default(cuid())
+  contactId  String
+  contact    Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  source     String   // e.g. "Account opening form", "Website opt-in"
+  channel    String   // e.g. "email"
+  consentedAt DateTime
+  withdrawnAt DateTime?
+
+  @@map("consent_records")
+}
+
+/// Bounces and unsubscribes land here; the send engine checks this
+/// before every send. This is separate from ContactStatus so the
+/// history (why, when) is preserved even if status changes.
+model SuppressionEntry {
+  id          String   @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  email       String
+  reason      SuppressionReason
+  createdAt   DateTime @default(now())
+
+  @@unique([workspaceId, email])
+  @@map("suppression_entries")
+}
+
+enum SuppressionReason {
+  HARD_BOUNCE
+  SOFT_BOUNCE_REPEATED
+  UNSUBSCRIBED
+  MANUAL
+  SPAM_COMPLAINT
+}
+
+// ───────────────────────────────────────────────────────────────
+// TEMPLATES & BLOCKS — the composition system. AI and the Design
+// Studio both operate on this model: a Template is a composition
+// of Blocks, never raw freeform HTML.
+// ───────────────────────────────────────────────────────────────
+
+/// The Design Studio's image library (Phase 4). Images are stored
+/// as bytes directly in Postgres rather than a dedicated object
+/// store (S3/Supabase Storage) — see DECISIONS.md for why that's a
+/// deliberate, swappable placeholder rather than the final answer:
+/// this works identically in local dev and on a serverless host
+/// with a read-only filesystem, at the cost of not being what a
+/// production image library should look like at real scale.
+model MediaAsset {
+  id          String   @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  filename    String
+  mimeType    String
+  data        Bytes
+  size        Int      // bytes, enforced against MEDIA_LIMITS at upload time
+  altText     String?
+
+  createdAt DateTime @default(now())
+
+  @@index([workspaceId])
+  @@map("media_assets")
+}
+
+/// The approved, brand-agnostic structural library (HeaderBand,
+/// BannerImage, DetailCard, CTABand, etc.) extracted from the RMB
+/// template corpus. Blocks define WHICH slots are editable; the
+/// BrandKit supplies colours/fonts at render time.
+model Block {
+  id          String   @id @default(cuid())
+  type        String   // "HeaderBand" | "BannerImage" | "DetailCard" | "CTABand" | ...
+  label       String
+  slotSchema  Json     // declares editable slots: text fields, image slots, merge-tag-eligible fields
+  htmlPartial String   @db.Text // Outlook-safe table fragment with {{brand.*}} + {{slot.*}} placeholders
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("blocks")
+}
+
+model Template {
+  id           String   @id @default(cuid())
+  workspaceId  String
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  name         String
+  category     TemplateCategory @default(GENERAL)
+  stylePreset  StylePreset?     // set when AI-generated
+  status       TemplateStatus   @default(DRAFT)
+  source       TemplateSource   @default(MANUAL)
+
+  composition  Json     @db.Json // ordered list of { blockId, slotValues } — the "recipe"
+  compiledHtml String   @db.Text // rendered Outlook-safe output, cached from composition + brand kit
+
+  // Populated by the AI Template Studio (Phase 5) alongside the
+  // composition itself — carried forward so Phase 6's Send Centre
+  // can pre-fill a campaign's subject line instead of starting
+  // blank. Null for manually-built templates.
+  suggestedSubject     String?
+  suggestedPreviewText String?
+
+  createdById  String?
+  createdBy    User?    @relation("TemplateCreatedBy", fields: [createdById], references: [id])
+
+  versions     TemplateVersion[]
+  campaigns    Campaign[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("templates")
+}
+
+enum TemplateCategory {
+  CLIENT_NOTICE
+  NEWSLETTER
+  PRODUCT_LAUNCH
+  INTERNAL_MEMO
+  SEASONAL
+  COMPLIANCE_NOTICE
+  GENERAL
+}
+
+enum StylePreset {
+  SIMPLE_SOPHISTICATED
+  MODERN
+  LUXURIOUS
+}
+
+enum TemplateStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum TemplateSource {
+  MANUAL       // built by hand in the Design Studio
+  AI_GENERATED // produced by the AI Template Studio
+  CEREBRE      // published by Cerebre (JARA Plus add-on)
+}
+
+/// Full version history — every edit is recoverable.
+model TemplateVersion {
+  id          String   @id @default(cuid())
+  templateId  String
+  template    Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  composition Json     @db.Json
+  compiledHtml String  @db.Text
+  note        String?
+
+  createdAt DateTime @default(now())
+
+  @@map("template_versions")
+}
+
+// ───────────────────────────────────────────────────────────────
+// AI GENERATION — quota-metered, tied directly to the licence tier.
+// ───────────────────────────────────────────────────────────────
+
+model AIGeneration {
+  id          String   @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  inputType   AIInputType
+  inputSummary String  @db.Text // truncated/redacted record of what was submitted, for audit — not full PII
+  variantsProduced Int  @default(3)
+  stylePresetsUsed StylePreset[]
+
+  createdAt DateTime @default(now())
+
+  @@map("ai_generations")
+}
+
+enum AIInputType {
+  PASTED_TEXT
+  PDF_UPLOAD
+  DOC_UPLOAD
+}
+
+// ───────────────────────────────────────────────────────────────
+// CAMPAIGNS & SENDING
+// ───────────────────────────────────────────────────────────────
+
+model Campaign {
+  id          String   @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  name        String
+  templateId  String
+  template    Template @relation(fields: [templateId], references: [id])
+  groupId     String?
+  group       ContactGroup? @relation(fields: [groupId], references: [id])
+
+  fieldValues Json     @db.Json // non-merge template field overrides for this send
+  subject     String
+  status      CampaignStatus @default(DRAFT)
+  scheduledAt DateTime?
+  sentAt      DateTime?
+
+  createdById String
+  createdBy   User     @relation("CampaignCreatedBy", fields: [createdById], references: [id])
+
+  approvalRequest ApprovalRequest?
+  sendRecords     SendRecord[]
+  emailEvents     EmailEvent[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("campaigns")
+}
+
+enum CampaignStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  SCHEDULED
+  SENDING
+  SENT
+  FAILED
+}
+
+/// One row per recipient per campaign — the paper trail a bank needs.
+model SendRecord {
+  id          String   @id @default(cuid())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contactId   String
+  contact     Contact  @relation(fields: [contactId], references: [id])
+
+  renderedHtmlSnapshot String @db.Text // exact content sent — for compliance/audit
+  resendMessageId      String?
+  status      SendRecordStatus @default(QUEUED)
+
+  createdAt DateTime @default(now())
+
+  @@index([campaignId])
+  @@map("send_records")
+}
+
+enum SendRecordStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  BOUNCED
+  FAILED
+}
+
+/// Raw webhook events from Resend — opens, clicks, bounces.
+model EmailEvent {
+  id          String   @id @default(cuid())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contactId   String
+  contact     Contact  @relation(fields: [contactId], references: [id])
+
+  type        EmailEventType
+  metadata    Json?    // link clicked, bounce reason, etc.
+  occurredAt  DateTime
+
+  @@index([campaignId, type])
+  @@map("email_events")
+}
+
+enum EmailEventType {
+  DELIVERED
+  OPENED
+  CLICKED
+  BOUNCED
+  COMPLAINED
+  UNSUBSCRIBED
+}
+
+// ───────────────────────────────────────────────────────────────
+// APPROVALS
+// ───────────────────────────────────────────────────────────────
+
+model ApprovalRequest {
+  id          String   @id @default(cuid())
+  campaignId  String   @unique
+  campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  requestedById String
+  requestedBy   User   @relation("ApprovalRequestedBy", fields: [requestedById], references: [id])
+  decidedById   String?
+  decidedBy     User?  @relation("ApprovalDecidedBy", fields: [decidedById], references: [id])
+
+  status      ApprovalStatus @default(PENDING)
+  comments    String?  @db.Text
+
+  requestedAt DateTime @default(now())
+  decidedAt   DateTime?
+
+  @@map("approval_requests")
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// ───────────────────────────────────────────────────────────────
+// AUDIT & DELIVERABILITY
+// ───────────────────────────────────────────────────────────────
+
+/// Immutable by convention (application layer never exposes update/delete).
+model AuditLog {
+  id          String   @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+
+  action      String   // e.g. "campaign.sent", "contact.imported", "template.published"
+  entityType  String
+  entityId    String?
+  metadata    Json?
+  ipAddress   String?
+
+  createdAt DateTime @default(now())
+
+  @@index([workspaceId, createdAt])
+  @@map("audit_logs")
+}
+
+model DeliverabilityCheck {
+  id          String   @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  spfStatus   DnsCheckStatus @default(PENDING)
+  dkimStatus  DnsCheckStatus @default(PENDING)
+  dmarcStatus DnsCheckStatus @default(PENDING)
+  reputationScore Int?  // 0-100, from Resend or a reputation provider
+
+  checkedAt   DateTime @default(now())
+
+  @@map("deliverability_checks")
+}
+
+enum DnsCheckStatus {
+  PENDING
+  VERIFIED
+  FAILED
+}

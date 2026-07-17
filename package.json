@@ -1,0 +1,45 @@
+{
+  "name": "jara-by-cerebre",
+  "version": "0.1.0-phase0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "prisma:validate": "prisma validate",
+    "prisma:generate": "prisma generate",
+    "prisma:seed": "tsx prisma/seed.ts"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "0.111.0",
+    "@prisma/client": "5.18.0",
+    "bcryptjs": "3.0.3",
+    "dotenv": "^17.4.2",
+    "exceljs": "4.4.0",
+    "html-to-text": "10.0.0",
+    "next": "14.2.35",
+    "next-auth": "5.0.0-beta.31",
+    "pdf-parse": "2.4.5",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "resend": "6.17.2"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "2.4.6",
+    "@types/html-to-text": "9.0.4",
+    "@types/node": "20.14.15",
+    "@types/react": "18.3.3",
+    "@types/react-dom": "18.3.0",
+    "autoprefixer": "10.4.19",
+    "postcss": "8.4.40",
+    "prisma": "5.18.0",
+    "tailwindcss": "3.4.7",
+    "tsx": "4.23.1",
+    "typescript": "5.5.4"
+  }
+}

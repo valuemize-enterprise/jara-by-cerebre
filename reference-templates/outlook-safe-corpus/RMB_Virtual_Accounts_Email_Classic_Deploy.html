@@ -1,0 +1,411 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RMB Nigeria Asset Management — Virtual Accounts</title>
+<!--[if gte mso 9]>
+<xml>
+  <o:OfficeDocumentSettings>
+    <o:AllowPNG/>
+    <o:PixelsPerInch>96</o:PixelsPerInch>
+  </o:OfficeDocumentSettings>
+</xml>
+<![endif]-->
+<style type="text/css">
+  body, table, td, a { -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }
+  table, td { mso-table-lspace:0pt; mso-table-rspace:0pt; }
+  img { -ms-interpolation-mode:bicubic; border:0; height:auto; line-height:100%; outline:none; text-decoration:none; }
+  table { border-collapse:collapse !important; }
+  body { margin:0; padding:0; width:100% !important; height:100% !important; background-color:#EEF0F3; }
+  a { text-decoration:none; }
+
+  @media only screen and (max-width:600px){
+    .full-width{ width:100% !important; max-width:100% !important; }
+    .mobile-padding{ padding-left:20px !important; padding-right:20px !important; }
+    .stack-col{ display:block !important; width:100% !important; max-width:100% !important; padding-bottom:14px !important; }
+    .stack-col-spacer{ display:none !important; }
+    .stack-row{ display:block !important; width:100% !important; }
+    .contact-stack{ display:block !important; width:100% !important; text-align:center !important; padding:0 0 10px 0 !important; }
+    h1.headline{ font-size:24px !important; line-height:1.2 !important; }
+  }
+
+  /* ---- on-screen editor chrome (this block + the elements below are NOT part of the email and are stripped out automatically when you copy) ---- */
+  .editor-only{ font-family:'Helvetica Neue',Arial,sans-serif; }
+  [contenteditable="true"]{ outline:none; border-radius:4px; cursor:text; }
+  [contenteditable="true"]:hover{ box-shadow:0 0 0 1.5px rgba(255,151,0,.5); }
+  [contenteditable="true"]:focus{ box-shadow:0 0 0 2px #FF9700; background:rgba(255,151,0,.07); }
+</style>
+</head>
+<body style="margin:0;padding:0;background-color:#EEF0F3;">
+
+<!-- ============================================================ -->
+<!-- ON-SCREEN TOOLBAR — instructions + URL panel + copy buttons   -->
+<!-- This entire block lives OUTSIDE #emailContent and is never    -->
+<!-- included in anything you copy or export.                      -->
+<!-- ============================================================ -->
+<div class="editor-only" style="max-width:640px;margin:24px auto 16px;padding:0 14px;">
+
+  <div style="background:#0c0c0d;color:#fff;border-radius:14px;padding:16px 18px;margin-bottom:10px;font-size:13px;line-height:1.6;">
+    <strong style="color:#FF9700;">Step 1 — Host your images.</strong> Upload the two files in the
+    <code style="background:rgba(255,255,255,.12);padding:1px 6px;border-radius:4px;">images</code> folder
+    (the hero photo and the white RMB logo) to your ESP's media library, your website, or any image host. Copy each resulting public URL.
+  </div>
+
+  <div style="background:#0c0c0d;color:#fff;border-radius:14px;padding:16px 18px;margin-bottom:10px;font-size:13px;">
+    <div style="color:#FF9700;font-weight:700;margin-bottom:10px;">Step 2 — Paste your hosted URLs here</div>
+    <label style="display:block;font-size:12px;color:rgba(255,255,255,.7);margin-bottom:4px;">Hero image URL</label>
+    <input id="heroUrlInput" type="text" placeholder="https://your-host.com/rmb-virtual-accounts-hero.jpg"
+      style="width:100%;box-sizing:border-box;padding:9px 11px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:13px;margin-bottom:10px;" />
+    <label style="display:block;font-size:12px;color:rgba(255,255,255,.7);margin-bottom:4px;">Logo URL</label>
+    <input id="logoUrlInput" type="text" placeholder="https://your-host.com/rmb-logo-white.png"
+      style="width:100%;box-sizing:border-box;padding:9px 11px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:13px;margin-bottom:12px;" />
+    <button id="applyUrls" style="appearance:none;border:1px solid rgba(255,255,255,.18);background:#FF9700;color:#1a1305;font-weight:700;font-size:13px;padding:9px 18px;border-radius:999px;cursor:pointer;">Apply URLs to preview</button>
+    <span id="urlStatus" style="margin-left:10px;font-size:12px;color:#9CE6A8;"></span>
+  </div>
+
+  <div style="background:#0c0c0d;color:#fff;border-radius:14px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;">
+    <span style="color:rgba(255,255,255,.85);">Step 3 — edit any text below, then export.</span>
+    <span>
+      <button id="copyRichBtn" style="appearance:none;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-weight:600;font-size:13px;padding:9px 14px;border-radius:999px;cursor:pointer;margin-right:8px;">Copy for Gmail / Outlook Web</button>
+      <button id="copySourceBtn" style="appearance:none;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-weight:600;font-size:13px;padding:9px 14px;border-radius:999px;cursor:pointer;">Copy HTML Source (for ESP)</button>
+    </span>
+  </div>
+</div>
+
+<div class="toast editor-only" id="toast" style="position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(10px);background:#0c0c0d;color:#fff;padding:11px 20px;border-radius:999px;font-size:13px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:.25s ease;z-index:999;">
+  <span id="toastMsg">Copied!</span>
+</div>
+
+<!-- ============================================================ -->
+<!-- THE EMAIL ITSELF — everything inside #emailContent is the     -->
+<!-- exact, Outlook-safe table markup that gets exported.           -->
+<!-- ============================================================ -->
+<center id="emailContent" style="width:100%;background-color:#EEF0F3;">
+
+<!--[if mso]>
+<table role="presentation" align="center" border="0" cellpadding="0" cellspacing="0" width="600">
+<tr>
+<td>
+<![endif]-->
+
+<div style="max-width:600px;margin:0 auto;padding:24px 0 0;">
+<table role="presentation" class="full-width" align="center" border="0" cellpadding="0" cellspacing="0" width="600" style="width:600px;max-width:600px;background-color:#ffffff;">
+
+  <!-- HEADER -->
+  <tr>
+    <td bgcolor="#0c0c0d" align="center" style="padding:26px 24px;">
+      <img id="logoImg" src="https://YOUR-IMAGE-HOST.com/rmb-logo-white.png" width="116" alt="RMB Nigeria Asset Management" style="display:block;width:116px;height:auto;border:0;" />
+    </td>
+  </tr>
+
+  <!-- HERO IMAGE (no overlaid text — bulletproof for Outlook) -->
+  <tr>
+    <td style="line-height:0;font-size:0;">
+      <img id="heroImg" src="https://YOUR-IMAGE-HOST.com/rmb-virtual-accounts-hero.jpg" width="600" alt="Client reviewing investments on phone and laptop" style="display:block;width:100%;max-width:600px;height:auto;border:0;" />
+    </td>
+  </tr>
+
+  <!-- HEADLINE BAND -->
+  <tr>
+    <td class="mobile-padding" bgcolor="#ffffff" align="left" style="padding:30px 32px 6px;">
+      <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+        <tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#E08400;padding-bottom:8px;">RMBN Money Market Fund</td></tr>
+        <tr><td class="headline" style="font-family:Arial,Helvetica,sans-serif;font-size:27px;line-height:1.2;font-weight:800;color:#0c0c0d;padding-bottom:8px;">Introducing Virtual Accounts</td></tr>
+        <tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#6b7280;">A faster, simpler way to subscribe &mdash; anytime, anywhere.</td></tr>
+      </table>
+    </td>
+  </tr>
+
+  <!-- ACCENT BAR -->
+  <tr>
+    <td height="4" bgcolor="#FF9700" style="font-size:1px;line-height:4px;">&nbsp;</td>
+  </tr>
+
+  <!-- BODY -->
+  <tr>
+    <td class="mobile-padding" style="padding:32px 32px 8px;">
+      <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+        <tr>
+          <td style="font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:700;color:#0c0c0d;padding-bottom:14px;">
+            <span contenteditable="true" spellcheck="false">Dear [Client],</span>
+          </td>
+        </tr>
+        <tr>
+          <td style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.7;color:#374151;padding-bottom:28px;">
+            <span contenteditable="true" spellcheck="false">We&rsquo;re pleased to introduce Virtual Accounts&mdash;a faster, simpler way to subscribe to the RMBN Money Market Fund.</span>
+          </td>
+        </tr>
+
+        <!-- ACCOUNT DETAILS -->
+        <tr>
+          <td style="font-family:Arial,Helvetica,sans-serif;font-size:11.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#E08400;padding-bottom:10px;">
+            Your Virtual Account Details
+          </td>
+        </tr>
+        <tr>
+          <td style="padding-bottom:32px;">
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #ECECEE;border-left:4px solid #FF9700;background-color:#FAFAFB;">
+              <tr>
+                <td colspan="2" style="padding:14px 20px;border-bottom:1px solid #ECECEE;">
+                  <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"><tr>
+                    <td align="left" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:.4px;">Account Name</td>
+                    <td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:700;color:#0c0c0d;"><span contenteditable="true" spellcheck="false">[Client Name]</span></td>
+                  </tr></table>
+                </td>
+              </tr>
+              <tr>
+                <td colspan="2" style="padding:14px 20px;border-bottom:1px solid #ECECEE;">
+                  <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"><tr>
+                    <td align="left" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:.4px;">Account Number</td>
+                    <td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:700;color:#0c0c0d;"><span contenteditable="true" spellcheck="false">xxxxxxxx</span></td>
+                  </tr></table>
+                </td>
+              </tr>
+              <tr>
+                <td colspan="2" style="padding:14px 20px;">
+                  <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"><tr>
+                    <td align="left" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:.4px;">Bank</td>
+                    <td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:700;color:#0c0c0d;"><span contenteditable="true" spellcheck="false">Stanbic IBTC Bank</span></td>
+                  </tr></table>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- BENEFITS -->
+        <tr>
+          <td style="font-family:Arial,Helvetica,sans-serif;font-size:11.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#E08400;padding-bottom:12px;">
+            Benefits
+          </td>
+        </tr>
+        <tr>
+          <td style="padding-bottom:0;">
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+              <tr>
+                <td class="stack-col" width="48%" valign="top" style="width:48%;">
+                  <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #ECECEE;">
+                    <tr><td style="padding:16px 16px 0;">
+                      <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="36" height="36"><tr>
+                        <td align="center" valign="middle" bgcolor="#FF9700" style="width:36px;height:36px;border-radius:18px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:800;color:#1a1305;">1</td>
+                      </tr></table>
+                    </td></tr>
+                    <tr><td style="padding:12px 16px 2px;font-family:Arial,Helvetica,sans-serif;font-size:13.5px;font-weight:800;color:#0c0c0d;"><span contenteditable="true" spellcheck="false">Instant Access</span></td></tr>
+                    <tr><td style="padding:0 16px 16px;font-family:Arial,Helvetica,sans-serif;font-size:12.5px;line-height:1.5;color:#6B7280;"><span contenteditable="true" spellcheck="false">Subscribe anytime without paperwork.</span></td></tr>
+                  </table>
+                </td>
+                <td class="stack-col-spacer" width="4%" style="font-size:1px;line-height:1px;">&nbsp;</td>
+                <td class="stack-col" width="48%" valign="top" style="width:48%;">
+                  <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #ECECEE;">
+                    <tr><td style="padding:16px 16px 0;">
+                      <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="36" height="36"><tr>
+                        <td align="center" valign="middle" bgcolor="#FF9700" style="width:36px;height:36px;border-radius:18px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:800;color:#1a1305;">2</td>
+                      </tr></table>
+                    </td></tr>
+                    <tr><td style="padding:12px 16px 2px;font-family:Arial,Helvetica,sans-serif;font-size:13.5px;font-weight:800;color:#0c0c0d;"><span contenteditable="true" spellcheck="false">Immediate Posting</span></td></tr>
+                    <tr><td style="padding:0 16px 16px;font-family:Arial,Helvetica,sans-serif;font-size:12.5px;line-height:1.5;color:#6B7280;"><span contenteditable="true" spellcheck="false">Funds reflect directly in your account.</span></td></tr>
+                  </table>
+                </td>
+              </tr>
+              <tr><td colspan="3" style="font-size:1px;line-height:14px;">&nbsp;</td></tr>
+              <tr>
+                <td class="stack-col" width="48%" valign="top" style="width:48%;">
+                  <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #ECECEE;">
+                    <tr><td style="padding:16px 16px 0;">
+                      <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="36" height="36"><tr>
+                        <td align="center" valign="middle" bgcolor="#FF9700" style="width:36px;height:36px;border-radius:18px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:800;color:#1a1305;">3</td>
+                      </tr></table>
+                    </td></tr>
+                    <tr><td style="padding:12px 16px 2px;font-family:Arial,Helvetica,sans-serif;font-size:13.5px;font-weight:800;color:#0c0c0d;"><span contenteditable="true" spellcheck="false">Real-Time Tracking</span></td></tr>
+                    <tr><td style="padding:0 16px 16px;font-family:Arial,Helvetica,sans-serif;font-size:12.5px;line-height:1.5;color:#6B7280;"><span contenteditable="true" spellcheck="false">Monitor subscriptions via the client portal.</span></td></tr>
+                  </table>
+                </td>
+                <td class="stack-col-spacer" width="4%" style="font-size:1px;line-height:1px;">&nbsp;</td>
+                <td class="stack-col" width="48%" valign="top" style="width:48%;">
+                  <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #ECECEE;">
+                    <tr><td style="padding:16px 16px 0;">
+                      <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="36" height="36"><tr>
+                        <td align="center" valign="middle" bgcolor="#FF9700" style="width:36px;height:36px;border-radius:18px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:800;color:#1a1305;">4</td>
+                      </tr></table>
+                    </td></tr>
+                    <tr><td style="padding:12px 16px 2px;font-family:Arial,Helvetica,sans-serif;font-size:13.5px;font-weight:800;color:#0c0c0d;"><span contenteditable="true" spellcheck="false">Secure Transactions</span></td></tr>
+                    <tr><td style="padding:0 16px 16px;font-family:Arial,Helvetica,sans-serif;font-size:12.5px;line-height:1.5;color:#6B7280;"><span contenteditable="true" spellcheck="false">Enjoy enhanced protection.</span></td></tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- CTA BUTTON -->
+        <tr>
+          <td align="center" style="padding:32px 0 36px;">
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+              <tr>
+                <td align="center" bgcolor="#FF9700" style="border-radius:6px;">
+                  <a href="mailto:assetmanagement@rmb.com.ng" style="display:inline-block;padding:14px 32px;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:800;color:#1a1305;text-decoration:none;">Email Us to Get Started</a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+
+  <!-- FOOTER -->
+  <tr>
+    <td class="mobile-padding" bgcolor="#0c0c0d" align="center" style="padding:36px 32px 28px;">
+      <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+        <tr>
+          <td align="center" style="font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:700;line-height:1.6;color:#ffffff;padding-bottom:22px;">
+            <span contenteditable="true" spellcheck="false">Thank you for choosing RMB Nigeria Asset Management as your trusted investment partner.</span>
+          </td>
+        </tr>
+        <tr>
+          <td style="border-top:1px solid #2a2a2c;font-size:1px;line-height:1px;padding-bottom:22px;">&nbsp;</td>
+        </tr>
+        <tr>
+          <td align="center" style="font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#8b8b90;padding-bottom:14px;">
+            For assistance, please contact us via
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding-bottom:26px;">
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+              <tr>
+                <td class="contact-stack" align="center" style="font-family:Arial,Helvetica,sans-serif;font-size:13.5px;color:#ffffff;padding:0 18px;">
+                  Email: <span contenteditable="true" spellcheck="false">assetmanagement@rmb.com.ng</span>
+                </td>
+                <td class="contact-stack" align="center" style="font-family:Arial,Helvetica,sans-serif;font-size:13.5px;color:#ffffff;padding:0 18px;border-left:1px solid #2a2a2c;">
+                  Phone: <span contenteditable="true" spellcheck="false">+234 0201 463 7900 Ext (7211)</span>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#FF9700;padding-bottom:22px;">
+            <a href="#" style="color:#FF9700;text-decoration:none;">LinkedIn</a>&nbsp;&nbsp;&middot;&nbsp;&nbsp;<a href="#" style="color:#FF9700;text-decoration:none;">YouTube</a>&nbsp;&nbsp;&middot;&nbsp;&nbsp;<a href="#" style="color:#FF9700;text-decoration:none;">Instagram</a>&nbsp;&nbsp;&middot;&nbsp;&nbsp;<a href="#" style="color:#FF9700;text-decoration:none;">X</a>&nbsp;&nbsp;&middot;&nbsp;&nbsp;<a href="#" style="color:#FF9700;text-decoration:none;">Facebook</a>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#5C5C63;">
+            <span contenteditable="true" spellcheck="false">&copy; 2026 RMB Nigeria Asset Management. All rights reserved.</span>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+
+</table>
+</div>
+
+<!--[if mso]>
+</td>
+</tr>
+</table>
+<![endif]-->
+
+</center>
+
+<script type="text/javascript">
+  var heroInput = document.getElementById('heroUrlInput');
+  var logoInput = document.getElementById('logoUrlInput');
+  var applyBtn = document.getElementById('applyUrls');
+  var status = document.getElementById('urlStatus');
+  var heroImg = document.getElementById('heroImg');
+  var logoImg = document.getElementById('logoImg');
+
+  applyBtn.addEventListener('click', function(){
+    var changed = false;
+    if (heroInput.value.trim()){ heroImg.src = heroInput.value.trim(); changed = true; }
+    if (logoInput.value.trim()){ logoImg.src = logoInput.value.trim(); changed = true; }
+    status.textContent = changed ? 'Applied ✓' : 'Paste at least one URL first';
+    status.style.color = changed ? '#9CE6A8' : '#FFB347';
+    setTimeout(function(){ status.textContent = ''; }, 3000);
+  });
+
+  function cleanedEmailHTML(){
+    var node = document.getElementById('emailContent').cloneNode(true);
+    var editable = node.querySelectorAll('[contenteditable]');
+    for (var i=0; i<editable.length; i++){ editable[i].removeAttribute('contenteditable'); editable[i].removeAttribute('spellcheck'); }
+    return node;
+  }
+
+  var toast = document.getElementById('toast');
+  var toastMsg = document.getElementById('toastMsg');
+  var toastTimer;
+  function showToast(msg){
+    toastMsg.textContent = msg;
+    toast.style.opacity = '1';
+    toast.style.transform = 'translateX(-50%) translateY(0)';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateX(-50%) translateY(10px)';
+    }, 2800);
+  }
+
+  document.getElementById('copyRichBtn').addEventListener('click', async function(){
+    var node = cleanedEmailHTML();
+    try{
+      var html = node.outerHTML;
+      var plain = node.innerText;
+      if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+        var item = new ClipboardItem({
+          'text/html': new Blob([html], {type:'text/html'}),
+          'text/plain': new Blob([plain], {type:'text/plain'})
+        });
+        await navigator.clipboard.write([item]);
+        showToast('Copied! Paste into Gmail or Outlook Web compose.');
+        return;
+      }
+      throw new Error('no clipboard api');
+    }catch(e){
+      try{
+        var temp = document.createElement('div');
+        temp.style.position = 'fixed'; temp.style.left = '-9999px';
+        temp.appendChild(node);
+        document.body.appendChild(temp);
+        var range = document.createRange();
+        range.selectNode(node);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        var ok = document.execCommand('copy');
+        sel.removeAllRanges();
+        document.body.removeChild(temp);
+        showToast(ok ? 'Copied! Paste into Gmail or Outlook Web compose.' : 'Could not copy automatically — select manually.');
+      }catch(err){
+        showToast('Could not copy automatically — select manually.');
+      }
+    }
+  });
+
+  document.getElementById('copySourceBtn').addEventListener('click', async function(){
+    var node = cleanedEmailHTML();
+    var source = '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">\n' + node.outerHTML;
+    try{
+      await navigator.clipboard.writeText(source);
+      showToast('HTML source copied — paste into your ESP\'s code editor.');
+    }catch(e){
+      try{
+        var ta = document.createElement('textarea');
+        ta.value = source;
+        ta.style.position = 'fixed'; ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('HTML source copied — paste into your ESP\'s code editor.');
+      }catch(err){
+        showToast('Could not copy automatically — use "View Page Source" instead.');
+      }
+    }
+  });
+</script>
+
+</body>
+</html>
