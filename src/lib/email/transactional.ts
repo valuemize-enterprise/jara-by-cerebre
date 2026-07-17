@@ -95,7 +95,7 @@ export async function sendWorkspaceWelcomeEmail(params: {
       <strong>Email:</strong> ${escapeHtml(params.to)}<br/>
       <strong>Temporary password:</strong> <code>${escapeHtml(params.tempPassword)}</code>
     </p>
-    <p>Sign in at <a href="${appUrl}login">${appUrl.replace(/^https?:\/\//, "")}/login</a> to get started.</p>
+    <p>Sign in at <a href="${appUrl}/login">${appUrl.replace(/^https?:\/\//, "")}/login</a> to get started.</p>
   `;
 
   try {
