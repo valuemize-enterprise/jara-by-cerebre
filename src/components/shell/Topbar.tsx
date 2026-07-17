@@ -54,11 +54,7 @@ export function Topbar({
           <form
             action={async () => {
               "use server";
-              try {
-                await signOut({ redirectTo: "/login" });
-              } catch {
-                // signOut redirects; if it fails, the page still works
-              }
+              await signOut({ redirectTo: "/login" });
             }}
           >
             <button

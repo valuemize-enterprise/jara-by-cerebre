@@ -32,11 +32,7 @@ export default async function CerebreLayout({ children }: { children: React.Reac
         <form
           action={async () => {
             "use server";
-            try {
-              await signOut({ redirectTo: "/login" });
-            } catch {
-              // signOut redirects; if it fails, the page still works
-            }
+            await signOut({ redirectTo: "/login" });
           }}
         >
           <button type="submit" className="text-[12.5px] font-medium text-white/60 hover:text-white">
