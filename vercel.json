@@ -2,7 +2,7 @@
   "crons": [
     {
       "path": "/api/cron/process-scheduled-campaigns",
-      "schedule": "*/10 * * * *"
+      "schedule": "0 * * * *"
     },
     {
       "path": "/api/cron/apply-retention-policy",
