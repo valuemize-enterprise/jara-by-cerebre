@@ -18,7 +18,9 @@ const prisma = new PrismaClient();
  * database with these fixed credentials.
  */
 
-const DEV_PASSWORD = "JaraDev!2026";
+// SEED_PASSWORD (set in Vercel for the live database) replaces the
+// public dev password, which is fine only for a local database.
+const DEV_PASSWORD = process.env.SEED_PASSWORD || "JaraDev!2026";
 
 async function main() {
   const passwordHash = await bcrypt.hash(DEV_PASSWORD, 12);
@@ -487,7 +489,7 @@ async function main() {
   console.log(`Block library: ${BLOCK_DEFINITIONS.length} blocks`);
   console.log(`Template Bank: ${templatesToSeed.length} published templates\n`);
   console.log("Test accounts (all use the same password):");
-  console.log(`  Password: ${DEV_PASSWORD}\n`);
+  console.log(process.env.SEED_PASSWORD ? "  Password: the value of SEED_PASSWORD\n" : `  Password: ${DEV_PASSWORD}\n`);
   usersToSeed.forEach((u) => console.log(`  ${u.role.padEnd(12)} ${u.email}`));
   console.log("\nSign in at /login. SUPER_ADMIN lands on the Cerebre portal holding screen (Phase 9 builds it out).\n");
 }
