@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
+// Check the database on every request; without this Next.js runs the
+// check once at build time and serves that stale answer forever.
+export const dynamic = "force-dynamic";
+
 /**
  * Deliberately minimal and public — this is what an uptime monitor
  * hits, not where licence or workspace data lives. Confirms the app
